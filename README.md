@@ -81,3 +81,9 @@ Output / Результат — `build/dplayx.dll`.
 ## Credits / Подяки
 
 Fork of [Ciptik’s Conditional Trading](https://github.com/Ciptik/crusader-automarket) by [faamorous](https://github.com/faamorous). [MIT license](LICENSE). Includes [MinHook](https://github.com/TsudaKageyu/minhook) and [picojson 1.3.0](src/vendor/picojson.h) under their respective licenses. Unofficial fan project.
+
+### Release automation / Публікація
+
+The Windows workflow builds and tests on pushes to main and release branches, and on pull requests. In this fork a main commit whose title starts with `Release AutoMarket UA 1.0.0` publishes the tested ZIP and checksum. The manual **Publish** input on main can retry publication. Existing releases are never replaced.
+
+Windows-збірка й тести запускаються після змін у main та гілках release, а також для pull request. У цьому форку коміт у main із заголовком, що починається з `Release AutoMarket UA 1.0.0`, публікує перевірений ZIP і контрольну суму. За потреби публікацію можна повторити через **Publish** у ручному запуску на main. Наявний реліз не перезаписується.

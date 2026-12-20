@@ -2,9 +2,13 @@ name: AutoMarket Win32
 on:
   push:
     branches: [main, 'release/**']
-    tags: ['v1.0.0']
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish v1.0.0 from main after a successful build'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -53,7 +57,11 @@ jobs:
             SHA256SUMS.txt
           if-no-files-found: error
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.0.0' && github.repository_owner == 'faamorous'
+    if: >-
+      github.repository_id == '1503766250' && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release AutoMarket UA 1.0.0')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish))
+    concurrency: publish-1-0-0
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -67,4 +75,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create v1.0.0 --verify-tag --repo "$GITHUB_REPOSITORY" --title 'AutoMarket UA 1.0.0' --notes 'Stronghold Crusader HD 1.41 · Windows x86 · Single player / Одиночна гра. M — menu / меню. F8 — pause trading / пауза торгівлі. Extract dplayx.dll next to the game executable / Розпакуйте dplayx.dll у папку гри.' AutoMarket-UA-1.0.0-win32.zip SHA256SUMS.txt
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'v1.0.0 already exists. No assets replaced.'
+            exit 1
+          fi
+          gh release create v1.0.0 --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title 'AutoMarket UA 1.0.0' --notes 'Stronghold Crusader HD 1.41 · Windows x86 · Single player / Одиночна гра. M — menu / меню. F8 — pause trading / пауза торгівлі. Extract dplayx.dll next to the game executable / Розпакуйте dplayx.dll у папку гри.' AutoMarket-UA-1.0.0-win32.zip SHA256SUMS.txt
