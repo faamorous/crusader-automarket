@@ -1,0 +1,70 @@
+name: AutoMarket Win32
+on:
+  push:
+    branches: [main, 'release/**']
+    tags: ['v1.0.0']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          path-type: inherit
+          install: mingw-w64-i686-gcc mingw-w64-ucrt-x86_64-ninja
+      - name: Compile x86, test and inspect the DLL
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          export PATH="/mingw32/bin:/ucrt64/bin:/c/Program Files/CMake/bin:$PATH"
+          test "$(g++ -dumpmachine)" = i686-w64-mingw32
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_TESTING=ON
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+          objdump -f build/dplayx.dll > build/architecture.txt
+          grep -F 'file format pei-i386' build/architecture.txt
+          objdump -p build/dplayx.dll > build/imports.txt
+          if grep -iE 'DLL Name: (libgcc|libstdc|libwinpthread|msys-)' build/imports.txt; then exit 1; fi
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item build/dplayx.dll,README.md,LICENSE,CHANGELOG.md dist/
+          Copy-Item src/include/minhook/LICENSE.txt dist/MinHook-LICENSE.txt
+          Copy-Item src/vendor/picojson.h dist/picojson.h
+          Compress-Archive -Path dist/* -DestinationPath AutoMarket-UA-1.0.0-win32.zip
+          $file = 'AutoMarket-UA-1.0.0-win32.zip'
+          "$((Get-FileHash $file).Hash.ToLower())  $file" | Set-Content -Encoding ascii SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoMarket-UA-win32
+          path: |
+            AutoMarket-UA-1.0.0-win32.zip
+            SHA256SUMS.txt
+          if-no-files-found: error
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.0.0' && github.repository_owner == 'faamorous'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AutoMarket-UA-win32
+      - name: Publish the tested archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          gh release create v1.0.0 --verify-tag --repo "$GITHUB_REPOSITORY" --title 'AutoMarket UA 1.0.0' --notes 'Stronghold Crusader HD 1.41 · Windows x86 · Single player / Одиночна гра. M — menu / меню. F8 — pause trading / пауза торгівлі. Extract dplayx.dll next to the game executable / Розпакуйте dplayx.dll у папку гри.' AutoMarket-UA-1.0.0-win32.zip SHA256SUMS.txt

@@ -17,8 +17,10 @@
 #include "MinHook.h"
 
 #include "file_log.hpp"
+#include "settings.hpp"
 #include "internal.hpp"
 #include "menu.hpp"
+#include "trade_policy.hpp"
 
 typedef HWND (WINAPI *CreateWindowExAFn)(
     DWORD dwExStyle, LPCSTR lpClassName, LPCSTR lpWindowName,
@@ -69,9 +71,40 @@ GameInterface driver;
 
 HWND g_hwnd;
 
-std::map<std::string, std::map<std::string, int>> productSettings;
+settings::Limits productSettings;
+settings::Repository repository;
+
+static void SaveLimits() {
+    switch (repository.save(productSettings)) {
+    case settings::Repository::Write::saved:
+        market_log::event("Settings saved"); break;
+    case settings::Repository::Write::failed:
+        market_log::event("Cannot save automarket.json", "ERROR"); break;
+    case settings::Repository::Write::skipped: break;
+    }
+}
+
+static void LoadLimits() {
+    wchar_t exe[MAX_PATH]{};
+    DWORD count = GetModuleFileNameW(nullptr, exe, MAX_PATH);
+    if (!count || count >= MAX_PATH) {
+        market_log::event("Cannot locate settings directory", "ERROR");
+        return;
+    }
+    auto path = std::filesystem::path(exe).parent_path() / L"automarket.json";
+    switch (repository.load(path, productSettings)) {
+    case settings::Result::loaded:
+        market_log::event("Settings loaded"); break;
+    case settings::Result::missing:
+        SaveLimits(); break;
+    case settings::Result::invalid:
+        market_log::event("Invalid automarket.json; using defaults, saving disabled", "WARN"); break;
+    case settings::Result::inaccessible:
+        market_log::event("Cannot read automarket.json; saving disabled", "ERROR"); break;
+    }
+}
 std::vector<std::string> availableProducts;
-int indexCurrentProduct;
+
 
 std::chrono::time_point<std::chrono::high_resolution_clock> lastTradeTime;
 std::chrono::milliseconds tradingFrequency = std::chrono::milliseconds(100);
@@ -168,26 +201,12 @@ HRESULT STDMETHODCALLTYPE MyCreateSurface(IDirectDraw* pDirectDraw, LPDDSURFACED
     return hr;
 }
 
-void ChooseNextProduct() {
-    if (availableProducts.empty()) {
-        // logger.sendMessage("No products available.");
-        return;
-    }
-    indexCurrentProduct = (indexCurrentProduct + 1) % availableProducts.size();
-}
-
-void ChoosePrevProduct() {
-    if (availableProducts.empty()) {
-        // logger.sendMessage("No products available.");
-        return;
-    }
-    indexCurrentProduct = (indexCurrentProduct - 1 + availableProducts.size()) % availableProducts.size();
-}
-
 void ResetAllSettings() {
-    indexCurrentProduct = 0;
+
 
     for (const auto& product : availableProducts) {
+        productSettings[product]["enabled"] = 1;
+        productSettings[product]["favorite"] = 0;
         productSettings[product]["sale"] = 500;
         productSettings[product]["buy"] = 0;
     }
@@ -200,22 +219,19 @@ std::chrono::milliseconds GetTimeSinceLastTtrade() {
 }
 
 void ExecuteTrade() {
+    static std::map<std::string, trade::Guard> guards;
+    if (Menu::IsPaused()) return;
     if (GetTimeSinceLastTtrade() >= tradingFrequency) {
-        for (const auto& [productName, info] : productSettings) {
-            int sale = info.at("sale");
-            int buy = info.at("buy");
-
-            int numberProduct = driver.getNumberProducts(productName);
-
-            if (numberProduct > sale) {
-                driver.sellProduct(productName);
-            }
-
-            if (numberProduct < buy) {
-                driver.buyProduct(productName);
-            }
+        for (const auto& [name, rule] : productSettings) {
+            if (!rule.at("enabled")) { guards.erase(name); continue; }
+            int before = driver.getNumberProducts(name);
+            auto& guard = guards[name];
+            auto action = guard.decide(before, rule.at("buy"), rule.at("sale"));
+            if (action == trade::Action::none) continue;
+            if (action == trade::Action::sell) driver.sellProduct(name);
+            else driver.buyProduct(name);
+            guard.observe(action, before, driver.getNumberProducts(name));
         }
-
         lastTradeTime = std::chrono::high_resolution_clock::now();
     }
 }
@@ -277,19 +293,7 @@ HRESULT WINAPI MyBlt(IDirectDrawSurface* pDestSurface, LPCRECT lpDestRect, IDire
         return E_FAIL;
     }
 
-    std::string currentProductName = availableProducts[indexCurrentProduct];
-
-    Menu::SetContext(hDC);
-    Menu::DrawBackground(RECT{0, 0, 300, 139});
-    Menu::DrawTextField(RECT{5, 5, 95, 34}, L"product");
-    Menu::DrawTextField(RECT{99, 5, 294, 34}, ConvertToWString(currentProductName).c_str(), TEXT_ALIGN_LEFT);
-    Menu::DrawTextField(RECT{5, 38, 95, 67}, L"sale >");
-    Menu::DrawNumericField(RECT{99, 38, 294, 67}, RECT{210, 40, 249, 65}, RECT{253, 40, 292, 65}, productSettings[currentProductName]["sale"], 0, 500);
-    Menu::DrawTextField(RECT{5, 71, 95, 100}, L"buy <");
-    Menu::DrawNumericField(RECT{99, 71, 294, 100}, RECT{210, 73, 249, 98}, RECT{253, 73, 292, 98}, productSettings[currentProductName]["buy"], 0, 500);
-    Menu::DrawButton(RECT{5, 104, 186, 133}, L"reset all settings", ResetAllSettings);
-    Menu::DrawButton(RECT{190, 104, 239, 133}, L"←", ChoosePrevProduct);
-    Menu::DrawButton(RECT{243, 104, 292, 133}, L"→", ChooseNextProduct);
+    Menu::Draw(hDC);
 
     if (FAILED(pDestSurface->ReleaseDC(hDC))) {
         MARKET_LOG_ONCE("Menu ReleaseDC failed", "ERROR");
@@ -302,9 +306,12 @@ HRESULT WINAPI MyBlt(IDirectDrawSurface* pDestSurface, LPCRECT lpDestRect, IDire
 
 bool MainInit(HWND hwnd) {
     market_log::event("MainInit started");
-    Menu::Init(g_hwnd);
     availableProducts = driver.getAvailableProducts();
     ResetAllSettings();
+    LoadLimits();
+    Menu::Init(hwnd, productSettings, [](const char* key) {
+        return driver.getNumberProducts(key);
+    }, SaveLimits);
     lastTradeTime = std::chrono::high_resolution_clock::now();
 
     market_log::number("Products loaded", static_cast<unsigned long>(availableProducts.size()));

@@ -1,86 +1,83 @@
-# Stronghold Crusader HD Conditional Trading
+# AutoMarket UA 1.0
 
-**Conditional Trading** is a modification for the game Stronghold Crusader HD that adds conditional trading functionality. This mod has been successfully tested with versions 1.3 and 1.41 of the game, both in Russian and English editions, and is also compatible with the Extreme version.
+[English](#english) · [Українська](#ukrainian) · [Build / Збірка](#build)
 
-<img src="screenshot.jpg" alt="Mod Menu Screenshot" width="600"/>
+**Stronghold Crusader HD 1.41 · Windows x86 · Single player / Одиночна гра**
 
-## How to Use
+<a id="english"></a>
+## English
 
-1. **Open/Close Menu:**
-   - Press the `M` key to toggle the menu on or off.
+AutoMarket UA buys and sells goods at your marketplace while you build or command troops. Press **M** to see stock and edit thresholds for 20 goods. The menu starts in Ukrainian. Click **EN** in the title bar to switch to English.
 
-2. **Product Selection:**
-   - Use the `<-` and `->` arrow buttons to select the product you want to manage.
+For example, set wood to **Buy below 20** and **Sell above 150**. At 19 the mod requests a purchase, at 151 it requests a sale. From 20 through 150 it does nothing. The game trades in lots, so the resulting stock may cross a threshold. Leave a gap between limits. A guard suppresses a reversal at the same observed post-trade stock until stock or limits change.
 
-3. **Set Sale Threshold:**
-   - The `sale >` field defines the threshold above which the product will be sold. If the stock quantity is greater than this value, the product will be sold.
-   - You can increase or decrease this value using the + and - buttons. You can also hold down these buttons to continuously and rapidly adjust the value.
+### Installation
 
-4. **Set Buy Threshold:**
-   - The `buy <` field defines the threshold below which the product will be purchased. If the stock quantity is less than this value, the product will be purchased.
-   - You can increase or decrease this value using the + and - buttons. You can also hold down these buttons to continuously and rapidly adjust the value.
+1. Close the game. Open the Steam installation folder containing `Stronghold Crusader.exe`.
+2. Back up any existing `dplayx.dll` and settings outside the game folder. Other mods using that DLL may conflict.
+3. Extract **dplayx.dll** from a built Win32 package next to the executable. GitHub source archives contain no compiled mod.
+4. Start a single-player match and build a marketplace. Press **M**, then **EN**. Press **F8** to pause automation before editing. New installations start active with buy 0 and sell 500. Use the Auto checkbox to disable a resource completely.
 
-5. **Default Settings:**
-   - By default, all products have a `sale` threshold of 500 and an empty `buy` threshold.
+| Control | Effect |
+|---|---|
+| M / Esc | Toggle the menu / cancel input or close |
+| F8 or status button | Pause or resume all automatic trading, without pausing the game |
+| Click a number, type, Enter | Set a limit from 0 to 500. Buy cannot exceed sell |
+| + / − or mouse wheel | Step by 1. Hold Shift for 10 or Ctrl for 50 |
+| Star / Auto | Add to favorites / toggle both trade directions for this resource |
+| Drag title bar / UA | Move the window / switch to Ukrainian |
+| Reset, then Confirm | Reset all limits and favorites and enable every row |
 
-6. **Reset Settings:**
-   - The `reset` button will restore all user settings to their defaults for all products.
+The mod saves limits and favorites in `automarket.json`, language and position in `automarket-ui.txt`, and diagnostics in `automarket.log` beside the game. Settings apply across missions. Pause resets on relaunch. If settings fail to load, inspect the log and back up the affected file before renaming it. To uninstall, close the game, remove the mod DLL and restore the previous DLL if applicable.
 
-## Installation
+The Ukrainian Steam 1.41 build was used for gameplay testing of the original ledger. Retest the final build on both game languages. Multiplayer, Extreme and combinations with other mods are outside this release’s test scope.
 
-1. Download the `dplayx.dll` file from the [Releases page](https://github.com/Ciptik/crusader-automarket/releases).
-2. Place the `dplayx.dll` file in the root directory of your *Stronghold Crusader HD* game.
-3. Now the mod is installed and you can run the game.
+<a id="ukrainian"></a>
+## Українська
 
-## Compilation from Source
+AutoMarket UA автоматично купує й продає товари на ринку, поки ти будуєш замок або керуєш військом. Натисни **M**, щоб побачити запаси й налаштувати ліміти для 20 товарів. Мова меню за замовчуванням — українська.
 
-To compile the mod from source, follow these steps:
+Наприклад, для дерева встанови **«Купити до» 20** і **«Продати понад» 150**. Коли залишиться 19 одиниць, мод спробує купити дерево. Коли буде 151 — продати. Від 20 до 150 включно він не торгує. Гра проводить угоди партіями, тому залишай проміжок між лімітами. Якщо мод одразу побачив результат угоди, він не проводить зворотну операцію, доки запас або ліміти не зміняться.
 
-1. **Install MSYS2:**
-   - Download and install MSYS2 from [MSYS2.org](https://www.msys2.org/).
+### Встановлення
 
-2. **Open MSYS2 MINGW32:**
-   - Launch the MSYS2 MINGW32 terminal.
+1. Закрий гру. У Steam відкрий папку з файлом `Stronghold Crusader.exe`.
+2. Якщо там є `dplayx.dll` або налаштування, збережи копії поза папкою гри. Інші моди з такою ж назвою DLL можуть конфліктувати.
+3. Розпакуй **dplayx.dll** зі збірки Win32 поруч із файлом гри. Архіви вихідного коду GitHub не містять готової DLL.
+4. Почни одиночну гру, побудуй ринок і натисни **M**. Поки налаштовуєш пороги, можна призупинити торгівлю клавішею **F8**. Початкові пороги — 0 і 500, усі рядки активні. Щоб повністю вимкнути торгівлю товаром, зніми галочку «Авто».
 
-3. **Install Compilation Tools:**
-   ```bash
-   pacman -S git mingw-w64-i686-gcc mingw-w64-i686-make mingw-w64-i686-cmake
-   
-4. **Clone the Repository:**
-   ```bash
-   git clone --recurse-submodules https://github.com/Ciptik/crusader-automarket.git
-   ```
+| Керування | Дія |
+|---|---|
+| M / Esc | Відкрити чи закрити меню / скасувати введення або закрити вікно |
+| F8 або кнопка стану | Призупинити чи відновити автоторгівлю. Гра продовжується |
+| Клік по числу, цифри, Enter | Встановити ліміт від 0 до 500. Поріг купівлі не перевищує поріг продажу |
+| + / − або колесо миші | Змінити на 1, із Shift на 10, із Ctrl на 50 |
+| Зірка / Авто | Додати до обраного / увімкнути або вимкнути обидва напрямки торгівлі |
+| Перетягування за заголовок / EN | Перемістити вікно / перейти на англійську |
+| Скинути → Так, скинути | Очистити обране, відновити ліміти й увімкнути всі рядки |
 
-5. **Go to the project folder**
-   ```bash
-   cd crusader-automarket
-   ```
+Поруч із грою мод зберігає ліміти й обране в `automarket.json`, мову й позицію вікна в `automarket-ui.txt`, журнал у `automarket.log`. Налаштування спільні для всіх місій. Після перезапуску пауза скидається. Якщо файл налаштувань не читається, перевір журнал і зроби резервну копію перед перейменуванням файла. Для видалення закрий гру, прибери DLL мода та поверни попередню DLL, якщо вона була.
 
-6. **Create a Build Directory:**
-   ```bash
-   mkdir build
-   ```
+Попередню версію таблиці перевірено в місіях української Steam-версії 1.41. Фінальну збірку варто повторно перевірити на обох мовах гри. Мультиплеєр, Extreme та сумісність з іншими модами не входять до перевірок цього релізу.
 
-7. **Navigate to the Build Directory:**
-   ```bash
-   cd build
-   ```
+<a id="build"></a>
+## Build / Збірка
 
-8. **Generate Build Files with CMake:**
-   ```bash
-   cmake -G "MinGW Makefiles" ..
-   ```
+Use MSYS2 UCRT64 from the repository root with Git, Windows CMake 3.30+ and the 32-bit MinGW compiler.
+Виконуй із кореня репозиторію в MSYS2 UCRT64. Потрібні Git, CMake 3.30+ для Windows і 32-бітний компілятор MinGW.
 
-9. **Compile the Project:**
-   ```bash
-   mingw32-make
-   ```
+```bash
+git submodule update --init --recursive
+pacman -S --needed mingw-w64-i686-gcc mingw-w64-ucrt-x86_64-ninja
+export PATH="/mingw32/bin:/c/Program Files/CMake/bin:$PATH"
+g++ -dumpmachine  # i686-w64-mingw32
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_TESTING=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
 
-10. **Verify the Build:**
-   - Upon successful compilation, the `dplayx.dll` file will be generated in the `build` directory. Move this file to the root directory of your *Stronghold Crusader HD* game to apply the mod.
+Output / Результат — `build/dplayx.dll`.
 
-## Project Support
+## Credits / Подяки
 
-If you find this project helpful, I would greatly appreciate your support. You can send donations to the following cryptocurrency address:
-
-**USDT (TRC20):** `TRgeV6eHbQHF7uVrGRor3T3wUGmbxkFkHy`
+Fork of [Ciptik’s Conditional Trading](https://github.com/Ciptik/crusader-automarket) by [faamorous](https://github.com/faamorous). [MIT license](LICENSE). Includes [MinHook](https://github.com/TsudaKageyu/minhook) and [picojson 1.3.0](src/vendor/picojson.h) under their respective licenses. Unofficial fan project.

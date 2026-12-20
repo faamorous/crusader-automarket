@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.30)
 
-project(automarket)
+project(automarket VERSION 1.0.0)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_library(automarket SHARED src/dllmain.cpp
                               src/log.cpp
@@ -28,3 +30,12 @@ target_include_directories(automarket PUBLIC
 target_compile_options(automarket PUBLIC -fpermissive -static -static-libgcc -static-libstdc++)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -static -static-libgcc -static-libstdc++")
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -static -static-libgcc -static-libstdc++")
+
+include(CTest)
+if(BUILD_TESTING)
+    foreach(test_name settings ledger trade)
+        add_executable(${test_name}_test tests/${test_name}_test.cpp)
+        target_compile_options(${test_name}_test PRIVATE -UNDEBUG)
+        add_test(NAME ${test_name} COMMAND ${test_name}_test)
+    endforeach()
+endif()
